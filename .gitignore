@@ -13,6 +13,7 @@
 *.userosscache
 *.sln.docstates
 /tool/sqlite-tools-win-x64-3540100/
+/App_Data
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
