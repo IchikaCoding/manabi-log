@@ -28,3 +28,21 @@ SELECT sr.Id, sr.Title, COUNT(t.Name) AS TagNum FROM StudyRecord AS sr
 LEFT JOIN StudyRecordTag AS srt ON srt.StudyRecordsId = sr.Id
 LEFT JOIN Tag AS t ON t.Id = srt.StudyRecordsId
 GROUP BY sr.Id;
+
+
+-- 問題１１
+SELECT t.Name, COUNT(sr.Title) AS RecordNum, sr.Title FROM Tag AS T
+LEFT JOIN StudyRecordTag AS srt ON srt.TagsId = t.Id
+LEFT JOIN StudyRecord AS sr ON srt.StudyRecordsId = sr.Id
+GROUP BY t.Name
+ORDER BY RecordNum DESC;
+
+-- 問題１１（ちゃっぴーの回答バージョン）
+-- 学習記録のIDでカウントする（IDは必須だけどタイトルがない場合はIDでカウントするほうが安心かも）
+SELECT t.Name, COUNT(sr.Id) AS RecordNum
+FROM Tag AS t
+LEFT JOIN StudyRecordTag AS srt ON srt.TagsId = t.Id
+LEFT JOIN StudyRecord AS sr ON srt.StudyRecordsId = sr.Id
+-- Idはかぶらないから、同じ名前のTagがあっても別々にグループ分けしてくれる
+GROUP BY t.Id, t.Name
+ORDER BY RecordNum DESC;
