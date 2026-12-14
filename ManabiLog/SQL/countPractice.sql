@@ -46,3 +46,11 @@ LEFT JOIN StudyRecord AS sr ON srt.StudyRecordsId = sr.Id
 -- Idはかぶらないから、同じ名前のTagがあっても別々にグループ分けしてくれる
 GROUP BY t.Id, t.Name
 ORDER BY RecordNum DESC;
+
+-- 問題12の学習記録タイトルごとに表示
+SELECT sr.Id, sr.Title, COUNT(t.Name) AS TagNum FROM StudyRecord AS sr 
+-- 左外部結合をやって、Tagのテーブルとくっつける
+LEFT JOIN StudyRecordTag AS srt ON srt.StudyRecordsId = sr.Id
+LEFT JOIN Tag AS t ON t.Id = srt.StudyRecordsId
+GROUP BY sr.Id
+HAVING TagNum >= 2;
