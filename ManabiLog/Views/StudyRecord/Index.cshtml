@@ -6,24 +6,29 @@
 
 <h1>Index</h1>
 
-<p>
+@* このフォームが送信されたら、その結果に合わせて表示が変わる *@
+<form asp-action="Index" method="get" >
     @* タイトルと本文から検索できる検索窓 *@
-    <input type="text">
+    <input type="text" name="keyword"/>
     @* TagのDBの値をセレクトできるやつ *@
     @* TODO: Razoreでグルグル回してセレクトをTagの数作る *@
-    @* TODO: IDをSelectかOptionのどっちかに付けたらいいのかも？ *@
-    <select>
-    @foreach(var record in Model)
-    {
-        @foreach(var tag in record.Tags)
+    @* TODO: idとnameをSelectかOptionのどっちかに付けたらいいのかも？ *@
+    @* name属性の使い道：データをControllerのIndexメソッドに渡すときの引数名がこのname属性の値になる *@
+    @* id属性の使い道：ラベルと紐づけに使う、JSでIDで取得するとか、 *@
+    <select name="tagName">
+        <option value="all">すべてのタグ</option>
+        @foreach(var record in Model)
         {
-            @* recordからTagを取得して、ここに表示する *@
-            <option value="@tag.Name">@tag.Name</option>
+            @foreach(var tag in record.Tags)
+            {
+                @* recordからTagを取得して、ここに表示する *@
+                <option value="@tag.Name">@tag.Name</option>
+            }
         }
-    }
     </select>
-    <a asp-action="Create" class="btn btn-primary">Create New</a>
-</p>
+    <button class="btn btn-primary">検索</button>
+</form>
+<a asp-action="Create" class="btn btn-primary">Create New</a>
 <table class="table">
     <thead>
         <tr>

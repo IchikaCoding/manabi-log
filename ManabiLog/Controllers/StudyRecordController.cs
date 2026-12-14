@@ -76,11 +76,40 @@ public class StudyRecordController : Controller
         await _context.SaveChangesAsync();
     }
     // GET: STUDYRECORDS
-    public async Task<IActionResult> Index()
+    // TODO: tagNameはすべてのタグを選択した場合はnullになるからnull許容型にしてみた✨
+    public async Task<IActionResult> Index(string? keyword, string? tagName)
     {
+        // 一覧に表示するデータはこれ↓
+        var studyRecord = await _context.StudyRecord.Include(item => item.Tags).ToListAsync();
+        List<StudyRecord> list = new List<StudyRecord>();
+        // 引数としてもらってきたデータを、使って検索キーワードとする。
+        // もしtagNameがallなら、すべて表示する。タグを一つ絞っていたら、tagがそれと一致するデータのみ表示する
+        // TODO: !string.IsNullOrEmpty(tagName) は条件に追加しておこう！
+        // →nullのときにif文にはいっちゃうと、tagName == tag.Nameが一致しないからstudyRecordがnullで上書きされちゃう
+        // TODO: なんでセレクトは見た目上、初期値が「すべてのタグ」に見えるの？
+        if (!string.IsNullOrEmpty(tagName) && tagName != "all")
+        {
+            // 一覧に表示されているTagの中で一致する
+            // 一覧に表示されているデータのタグを一件ずつ見る
+            foreach (var item in studyRecord)
+            {
+                foreach (var tag in item.Tags)
+                {
+                    if (tagName == tag.Name)
+                    {
+                        list.Add(item);
+                    }
+                }
+            }
+            // TODO: これはどうして上書きするの？
+            studyRecord = list;
+        }
+        // keywordがあるなら、タイトルでそれと一致するデータがあるか調べて、あるならそれを表示
+        // タイトルの一部と一致しているかどうかを調べる処理は知りません汗
+
         // DBからStudyRecordテーブルを取得します。
         // DBには保存されていないけど、ナビゲーションプロパティとして追加されているTagsも含めて取得します　という意味？
-        return View(await _context.StudyRecord.Include(item => item.Tags).ToListAsync());
+        return View(studyRecord);
     }
 
     // GET: STUDYRECORDS/Details/5
