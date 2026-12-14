@@ -10,7 +10,18 @@
     @* タイトルと本文から検索できる検索窓 *@
     <input type="text">
     @* TagのDBの値をセレクトできるやつ *@
-    <select name="" id=""></select>
+    @* TODO: Razoreでグルグル回してセレクトをTagの数作る *@
+    @* TODO: IDをSelectかOptionのどっちかに付けたらいいのかも？ *@
+    <select>
+    @foreach(var record in Model)
+    {
+        @foreach(var tag in record.Tags)
+        {
+            @* recordからTagを取得して、ここに表示する *@
+            <option value="@tag.Name">@tag.Name</option>
+        }
+    }
+    </select>
     <a asp-action="Create" class="btn btn-primary">Create New</a>
 </p>
 <table class="table">
