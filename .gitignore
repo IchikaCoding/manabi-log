@@ -482,3 +482,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# SQLiteの作業用ファイル
+*.db-shm
+*.db-wal
