@@ -84,24 +84,38 @@ public class StudyRecordController : Controller
         List<StudyRecord> list = new List<StudyRecord>();
         // 引数としてもらってきたデータを、使って検索キーワードとする。
         // もしtagNameがallなら、すべて表示する。タグを一つ絞っていたら、tagがそれと一致するデータのみ表示する
-        // TODO: !string.IsNullOrEmpty(tagName) は条件に追加しておこう！
+        // `!string.IsNullOrEmpty(tagName)` は条件に追加しておこう！
         // →nullのときにif文にはいっちゃうと、tagName == tag.Nameが一致しないからstudyRecordがnullで上書きされちゃう
-        // TODO: なんでセレクトは見た目上、初期値が「すべてのタグ」に見えるの？
+        // ! なんでセレクトは見た目上、初期値が「すべてのタグ」に見えるの？
+        // option要素にselected属性を追加した。初期値をnullから"all"になるようにしました♪
         if (!string.IsNullOrEmpty(tagName) && tagName != "all")
         {
             // 一覧に表示されているTagの中で一致する
             // 一覧に表示されているデータのタグを一件ずつ見る
+            // TODO: foreach文で書くとSQLが無駄多めらしい。
+            // →LINQで書くといい感じらしい！
             foreach (var item in studyRecord)
             {
-                foreach (var tag in item.Tags)
+                //     foreach (var tag in item.Tags)
+                //     {
+                //         if (tagName == tag.Name)
+                //         {
+                //             list.Add(item);
+                //         }
+                //     }
+                // TODO: resultの型が違うようで、resultをListに入れることができない汗
+                // デバッカーいわく                var result = item.Tags.Where(tag => tag.Name == tagName);
+                if (result != null)
                 {
-                    if (tagName == tag.Name)
-                    {
-                        list.Add(item);
-                    }
+                    list.Add(result);
                 }
             }
-            // TODO: これはどうして上書きするの？
+            // var result = StudyRecord.Select(item => item.Tags)
+            // ! これはどうして上書きするの？
+            // 例：studyRecord = list;がない、View(list)にしたとする
+            // 初回表示時：list が空の状態。これだとif文スキップ、View(list)で空のlistが送られる。→一覧画面に表示されない
+            // →だから毎回studyRecordをViewに渡すことが決定する。するとフィルターした結果をstudyRecordが参照できるようにしておく必要がある。
+            // →listが最新化されたらそれでstudyRecordを上書きする必要がある！
             studyRecord = list;
         }
         // keywordがあるなら、タイトルでそれと一致するデータがあるか調べて、あるならそれを表示

@@ -16,7 +16,9 @@
     @* name属性の使い道：データをControllerのIndexメソッドに渡すときの引数名がこのname属性の値になる *@
     @* id属性の使い道：ラベルと紐づけに使う、JSでIDで取得するとか、 *@
     <select name="tagName">
-        <option value="all">すべてのタグ</option>
+        <option value="all" selected>すべてのタグ</option>
+        @* TODO: Modelが一覧からフィルターされたデータしか入っていない *@
+        @* →すべてのデータをタグ検索には表示しておきたい *@
         @foreach(var record in Model)
         {
             @foreach(var tag in record.Tags)
