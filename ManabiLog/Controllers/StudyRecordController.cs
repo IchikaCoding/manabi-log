@@ -81,6 +81,7 @@ public class StudyRecordController : Controller
     {
         // 一覧に表示するデータはこれ↓
         var studyRecord = await _context.StudyRecord.Include(item => item.Tags).ToListAsync();
+        // StudyRecord型の行ごとのデータをListで持っておくための変数
         List<StudyRecord> list = new List<StudyRecord>();
         // 引数としてもらってきたデータを、使って検索キーワードとする。
         // もしtagNameがallなら、すべて表示する。タグを一つ絞っていたら、tagがそれと一致するデータのみ表示する
@@ -88,6 +89,7 @@ public class StudyRecordController : Controller
         // →nullのときにif文にはいっちゃうと、tagName == tag.Nameが一致しないからstudyRecordがnullで上書きされちゃう
         // ! なんでセレクトは見た目上、初期値が「すべてのタグ」に見えるの？
         // option要素にselected属性を追加した。初期値をnullから"all"になるようにしました♪
+        // TODO: すべてのタグは"all"よりnullのほうが一般的
         if (!string.IsNullOrEmpty(tagName) && tagName != "all")
         {
             // 一覧に表示されているTagの中で一致する
@@ -103,12 +105,22 @@ public class StudyRecordController : Controller
                 //             list.Add(item);
                 //         }
                 //     }
-                // TODO: resultの型が違うようで、resultをListに入れることができない汗
-                // デバッカーいわく                var result = item.Tags.Where(tag => tag.Name == tagName);
-                if (result != null)
-                {
-                    list.Add(result);
-                }
+                // ! resultの型はWhereの戻り値を確認したらOK！IEnumerable<Tag>でした
+                //  Tagの名前でフィルターしたときの結果              
+                IEnumerable<Tag> tagResult = item.Tags.Where(tag => tag.Name == tagName);
+                // TODO: LINQの処理を書く
+                // 最終的に何がしたいの？：listにデータを配置して最新化
+                // そのために何が必要なのか？：listに入れるためのStudyRecord型の１件ずつのデータ.
+                // →取得方法は？tagResultから１件ずつ取得したらいいかも
+
+                // tagResultからLINQで１件ずつ取得、最終的にListに代入
+                // TODO: Listへの保存方法は３つくらいあるからそれぞれどれを使うのか確認する
+
+
+                // if (result != null)
+                // {
+                //     list.Add(result);
+                // }
             }
             // var result = StudyRecord.Select(item => item.Tags)
             // ! これはどうして上書きするの？
