@@ -80,7 +80,7 @@ public class StudyRecordController : Controller
     public async Task<IActionResult> Index(string? keyword, string? tagName)
     {
         // 一覧に表示するデータはこれ↓
-        var studyRecord = await _context.StudyRecord.Include(item => item.Tags).ToListAsync();
+        List<StudyRecord> studyRecord = await _context.StudyRecord.Include(item => item.Tags).ToListAsync();
         // StudyRecord型の行ごとのデータをListで持っておくための変数
         List<StudyRecord> list = new List<StudyRecord>();
         // 引数としてもらってきたデータを、使って検索キーワードとする。
