@@ -98,6 +98,12 @@ public class StudyRecordController : Controller
             // →LINQで書くといい感じらしい！
             foreach (var item in studyRecord)
             {
+                // Anyメソッドを使用して、タグ名とフィルターしたタグが一致するデータがあるならtrue
+                // trueの場合、listに追加する
+                if (item.Tags.Any(tag => tag.Name == tagName))
+                {
+                    list.Add(item);
+                }
                 //     foreach (var tag in item.Tags)
                 //     {
                 //         if (tagName == tag.Name)
@@ -105,24 +111,6 @@ public class StudyRecordController : Controller
                 //             list.Add(item);
                 //         }
                 //     }
-                // ! resultの型はWhereの戻り値を確認したらOK！IEnumerable<Tag>でした
-                //  Tagの名前でフィルターしたときの結果              
-                IEnumerable<Tag> tagResult = item.Tags.Where(tag => tag.Name == tagName);
-                // TODO: LINQの処理を書く
-                // 最終的に何がしたいの？：listにデータを配置して最新化
-                // そのために何が必要なのか？：listに入れるためのStudyRecord型の１件ずつのデータ.
-                // →取得方法は？tagResultから１件ずつ取得したらいいかも
-                // tagResultからLINQで１件ずつ取得、最終的にListに代入
-                // ? itemのなかで、tagResultのリストの中に当てはまるものがないか調べる
-                // 一致してるなら、そのデータをlistに入れる
-                if (item.Tags == tagResult)
-                {
-                    list.Add(item);
-                }
-                // var tag = tagResult.Select(tagItem => tagItem != null);
-                // TODO: Listへの保存方法は３つくらいあるからそれぞれどれを使うのか確認する
-
-
                 // if (result != null)
                 // {
                 //     list.Add(result);
