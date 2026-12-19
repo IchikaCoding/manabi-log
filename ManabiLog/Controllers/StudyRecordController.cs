@@ -112,8 +112,14 @@ public class StudyRecordController : Controller
                 // 最終的に何がしたいの？：listにデータを配置して最新化
                 // そのために何が必要なのか？：listに入れるためのStudyRecord型の１件ずつのデータ.
                 // →取得方法は？tagResultから１件ずつ取得したらいいかも
-
                 // tagResultからLINQで１件ずつ取得、最終的にListに代入
+                // ? itemのなかで、tagResultのリストの中に当てはまるものがないか調べる
+                // 一致してるなら、そのデータをlistに入れる
+                if (item.Tags == tagResult)
+                {
+                    list.Add(item);
+                }
+                // var tag = tagResult.Select(tagItem => tagItem != null);
                 // TODO: Listへの保存方法は３つくらいあるからそれぞれどれを使うのか確認する
 
 
