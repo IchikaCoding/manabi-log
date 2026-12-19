@@ -6,4 +6,5 @@ public class ManabiLogContext(
 ) : DbContext(options)
 {
     public DbSet<StudyRecord> StudyRecord { get; set; } = default!;
+    public DbSet<Tag> Tag { get; set; } = default!;
 }

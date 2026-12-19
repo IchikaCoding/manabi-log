@@ -79,57 +79,66 @@ public class StudyRecordController : Controller
     // TODO: tagNameはすべてのタグを選択した場合はnullになるからnull許容型にしてみた✨
     public async Task<IActionResult> Index(string? keyword, string? tagName)
     {
-        // 一覧に表示するデータはこれ↓
-        List<StudyRecord> studyRecord = await _context.StudyRecord.Include(item => item.Tags).ToListAsync();
-        // StudyRecord型の行ごとのデータをListで持っておくための変数
-        List<StudyRecord> list = new List<StudyRecord>();
-        // 引数としてもらってきたデータを、使って検索キーワードとする。
-        // もしtagNameがallなら、すべて表示する。タグを一つ絞っていたら、tagがそれと一致するデータのみ表示する
-        // `!string.IsNullOrEmpty(tagName)` は条件に追加しておこう！
-        // →nullのときにif文にはいっちゃうと、tagName == tag.Nameが一致しないからstudyRecordがnullで上書きされちゃう
-        // ! なんでセレクトは見た目上、初期値が「すべてのタグ」に見えるの？
-        // option要素にselected属性を追加した。初期値をnullから"all"になるようにしました♪
-        // TODO: すべてのタグは"all"よりnullのほうが一般的
-        if (!string.IsNullOrEmpty(tagName) && tagName != "all")
+        // StudyRecordのテーブルにはDBがない、Tagsもとってきますよ～って意味
+        IQueryable<StudyRecord> query = _context.StudyRecord.Include(item => item.Tags);
+        if (!string.IsNullOrWhiteSpace(tagName) && tagName != "all")
         {
-            // 一覧に表示されているTagの中で一致する
-            // 一覧に表示されているデータのタグを一件ずつ見る
-            // TODO: foreach文で書くとSQLが無駄多めらしい。
-            // →LINQで書くといい感じらしい！
-            foreach (var item in studyRecord)
-            {
-                // Anyメソッドを使用して、タグ名とフィルターしたタグが一致するデータがあるならtrue
-                // trueの場合、listに追加する
-                if (item.Tags.Any(tag => tag.Name == tagName))
-                {
-                    list.Add(item);
-                }
-                //     foreach (var tag in item.Tags)
-                //     {
-                //         if (tagName == tag.Name)
-                //         {
-                //             list.Add(item);
-                //         }
-                //     }
-                // if (result != null)
-                // {
-                //     list.Add(result);
-                // }
-            }
-            // var result = StudyRecord.Select(item => item.Tags)
-            // ! これはどうして上書きするの？
-            // 例：studyRecord = list;がない、View(list)にしたとする
-            // 初回表示時：list が空の状態。これだとif文スキップ、View(list)で空のlistが送られる。→一覧画面に表示されない
-            // →だから毎回studyRecordをViewに渡すことが決定する。するとフィルターした結果をstudyRecordが参照できるようにしておく必要がある。
-            // →listが最新化されたらそれでstudyRecordを上書きする必要がある！
-            studyRecord = list;
+            // IEnumerable<StudyRecord>でもあるし、IQueryable<StudyRecord>でもある
+            query = query.Where(item => item.Tags.Any(tag => tag.Name == tagName));
         }
-        // keywordがあるなら、タイトルでそれと一致するデータがあるか調べて、あるならそれを表示
-        // タイトルの一部と一致しているかどうかを調べる処理は知りません汗
-
-        // DBからStudyRecordテーブルを取得します。
-        // DBには保存されていないけど、ナビゲーションプロパティとして追加されているTagsも含めて取得します　という意味？
+        List<StudyRecord> studyRecord = await query.ToListAsync();
         return View(studyRecord);
+        // // 一覧に表示するデータはこれ↓
+        // List<StudyRecord> studyRecord = await _context.StudyRecord.Include(item => item.Tags).ToListAsync();
+        // // StudyRecord型の行ごとのデータをListで持っておくための変数
+        // List<StudyRecord> list = new List<StudyRecord>();
+        // // 引数としてもらってきたデータを、使って検索キーワードとする。
+        // // もしtagNameがallなら、すべて表示する。タグを一つ絞っていたら、tagがそれと一致するデータのみ表示する
+        // // `!string.IsNullOrEmpty(tagName)` は条件に追加しておこう！
+        // // →nullのときにif文にはいっちゃうと、tagName == tag.Nameが一致しないからstudyRecordがnullで上書きされちゃう
+        // // ! なんでセレクトは見た目上、初期値が「すべてのタグ」に見えるの？
+        // // option要素にselected属性を追加した。初期値をnullから"all"になるようにしました♪
+        // // TODO: すべてのタグは"all"よりnullのほうが一般的
+        // if (!string.IsNullOrEmpty(tagName) && tagName != "all")
+        // {
+        //     // 一覧に表示されているTagの中で一致する
+        //     // 一覧に表示されているデータのタグを一件ずつ見る
+        //     // TODO: foreach文で書くとSQLが無駄多めらしい。
+        //     // →LINQで書くといい感じらしい！
+        //     foreach (var item in studyRecord)
+        //     {
+        //         // Anyメソッドを使用して、タグ名とフィルターしたタグが一致するデータがあるならtrue
+        //         // trueの場合、listに追加する
+        //         if (item.Tags.Any(tag => tag.Name == tagName))
+        //         {
+        //             list.Add(item);
+        //         }
+        //         //     foreach (var tag in item.Tags)
+        //         //     {
+        //         //         if (tagName == tag.Name)
+        //         //         {
+        //         //             list.Add(item);
+        //         //         }
+        //         //     }
+        //         // if (result != null)
+        //         // {
+        //         //     list.Add(result);
+        //         // }
+        //     }
+        //     // var result = StudyRecord.Select(item => item.Tags)
+        //     // ! これはどうして上書きするの？
+        //     // 例：studyRecord = list;がない、View(list)にしたとする
+        //     // 初回表示時：list が空の状態。これだとif文スキップ、View(list)で空のlistが送られる。→一覧画面に表示されない
+        //     // →だから毎回studyRecordをViewに渡すことが決定する。するとフィルターした結果をstudyRecordが参照できるようにしておく必要がある。
+        //     // →listが最新化されたらそれでstudyRecordを上書きする必要がある！
+        //     studyRecord = list;
+        // }
+        // // keywordがあるなら、タイトルでそれと一致するデータがあるか調べて、あるならそれを表示
+        // // タイトルの一部と一致しているかどうかを調べる処理は知りません汗
+
+        // // DBからStudyRecordテーブルを取得します。
+        // // DBには保存されていないけど、ナビゲーションプロパティとして追加されているTagsも含めて取得します　という意味？
+        // return View(studyRecord);
     }
 
     // GET: STUDYRECORDS/Details/5
@@ -177,13 +186,32 @@ public class StudyRecordController : Controller
         {
             // ここでtagInput変数を使用したい
             // studyrecordのTagsのListに保存したい
-            var tagObj = new Tag()
+            // TODO: ここで自動採番されちゃおう。Tagを上書きする感じで書きたい
+            // TagのDBを取得して、一致するNameがないかチェック、一致するものがあるならそのタグを使う
+            var studyRecordDb = await _context.StudyRecord.Include(item => item.Tags).ToListAsync();
+            // studyRecordDbのタグから、tagInputと一致するものがないか探す
+            // もし一致するものがあるなら、そのタグを使用
+            foreach (var item in studyRecordDb)
             {
-                // どうしてここでNull参照の可能性が出てくるの？
-                // 手前のif文で早期リターンしていなかったから。
-                Name = tagInput
-            };
-            studyrecord.Tags = new List<Tag> { tagObj };
+
+                if (item.Tags.Any(tag => tag.Name == tagInput))
+                {
+                    foreach (var tag in item.Tags)
+                    {
+                        studyrecord.Tags.Add(tag);
+                    }
+                }
+            }
+
+            // IEnumerable<StudyRecord> studyRecords = studyRecordDb.Where(studyRecord => studyRecord.Tags.Any(tag => tag.Name == tagInput));
+            // studyRecordsのTagsからtagInputと一致するタグを取得して、そのタグを使用
+            // var tagObj = new Tag()
+            // {
+            //     // どうしてここでNull参照の可能性が出てくるの？
+            //     // 手前のif文で早期リターンしていなかったから。
+            //     Name = tagInput
+            // };
+            // studyrecord.Tags = new List<Tag> { tagObj };
             // 作成時間と更新時間を入力
             // nowは2回使うから、最初に作っておくといい（天才✨️）
             var now = DateTime.Now;
