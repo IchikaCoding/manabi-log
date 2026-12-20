@@ -5,6 +5,7 @@ using ManabiLog.Models;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.VisualBasic;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
+using System.Diagnostics;
 
 public class StudyRecordController : Controller
 {
@@ -82,13 +83,32 @@ public class StudyRecordController : Controller
         // StudyRecordのテーブルにはDBがない、Tagsもとってきますよ～って意味
         // IncludeメソッドはEFCoreのものです
         IQueryable<StudyRecord> query = _context.StudyRecord.Include(item => item.Tags);
+        List<Tag> tagList = await _context.Tag.ToListAsync();
+        string? searchTerm = keyword?.Trim();
         if (!string.IsNullOrWhiteSpace(tagName) && tagName != "all")
         {
             // IEnumerable<StudyRecord>でもあるし、IQueryable<StudyRecord>でもある
+            // Anyの戻り値：Bool値でtrueが帰ってきた場合、itemをqueryにaddしてるみたいなイメージ？
+            // Anyは、一致するものが1件でもあるならtrue返す
             query = query.Where(item => item.Tags.Any(tag => tag.Name == tagName));
         }
+        // TODO: 検索キーワードでタイトルで一致するものがあったらそれをqueryに入れる
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            // TODO: もしContentも見るなら「または」で条件を追加
+            query = query.Where(item => item.Title.Contains(searchTerm) ||
+                                        (item.Content != null && item.Content.Contains(searchTerm)));
+        }
+
         List<StudyRecord> studyRecord = await query.ToListAsync();
-        return View(studyRecord);
+        // studyRecordとtagListが入っているクラス
+        var indexModel = new IndexModel()
+        {
+            StudyRecords = studyRecord,
+            Tags = tagList,
+            SearchTerm = searchTerm
+        };
+        return View(indexModel);
         // // 一覧に表示するデータはこれ↓
         // List<StudyRecord> studyRecord = await _context.StudyRecord.Include(item => item.Tags).ToListAsync();
         // // StudyRecord型の行ごとのデータをListで持っておくための変数

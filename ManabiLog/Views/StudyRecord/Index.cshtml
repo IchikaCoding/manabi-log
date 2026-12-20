@@ -1,4 +1,4 @@
-@model IEnumerable<ManabiLog.Models.StudyRecord>
+@model ManabiLog.Models.IndexModel
 
 @{
     ViewData["Title"] = "Index";
@@ -19,13 +19,9 @@
         <option value="all" selected>すべてのタグ</option>
         @* TODO: Modelが一覧からフィルターされたデータしか入っていない *@
         @* →すべてのデータをタグ検索には表示しておきたい *@
-        @foreach(var record in Model)
+        @foreach(var tag in Model.Tags)
         {
-            @foreach(var tag in record.Tags)
-            {
-                @* recordからTagを取得して、ここに表示する *@
-                <option value="@tag.Name">@tag.Name</option>
-            }
+            <option value="@tag.Name">@tag.Name</option>
         }
     </select>
     <button class="btn btn-primary">検索</button>
@@ -35,17 +31,17 @@
     <thead>
         <tr>
             <th>
-                @* modelはStudyRecord モデル *@
-                @Html.DisplayNameFor(model => model.StudyDate)
+                @* modelはStudyRecord モデル→modelはIndexModelに修正された *@
+                @Html.DisplayNameFor(model => model.StudyRecords[0].StudyDate)
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.Title)
+                @Html.DisplayNameFor(model => model.StudyRecords[0].Title)
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.Tags)
+                @Html.DisplayNameFor(model => model.StudyRecords[0].Tags)
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.Content)
+                @Html.DisplayNameFor(model => model.StudyRecords[0].Content)
             </th>
             <th>
                 Button
@@ -54,7 +50,7 @@
         </tr>
     </thead>
     <tbody>
-@foreach (var item in Model) {
+@foreach (var item in Model.StudyRecords) {
     <tr data-detail-id="study-detail-@item.Id">
         <td>
             @* 引数 model の型は IEnumerable<StudyRecord>らしい *@
@@ -65,6 +61,8 @@
             @Html.DisplayFor(model => item.Title)
         </td>
         <td>
+            @* TODO: なぜタグセレクト画面でSQLiteタグが2つ表示されたのかチェック *@
+            @* Tagのテーブルを参照して、表示する方針 *@
             @* ContextからStudyRecordを取得して、そのレコードとitemしている時、それのTagsからtag取得してtag.Nameを表示する *@
             @* item.TagsのデータはList形式。Listに保存されているタグを全て表示したい *@
             @* @Html.DisplayFor(model => item.Tags) *@
