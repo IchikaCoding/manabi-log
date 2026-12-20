@@ -80,6 +80,7 @@ public class StudyRecordController : Controller
     public async Task<IActionResult> Index(string? keyword, string? tagName)
     {
         // StudyRecordのテーブルにはDBがない、Tagsもとってきますよ～って意味
+        // IncludeメソッドはEFCoreのものです
         IQueryable<StudyRecord> query = _context.StudyRecord.Include(item => item.Tags);
         if (!string.IsNullOrWhiteSpace(tagName) && tagName != "all")
         {
@@ -188,20 +189,30 @@ public class StudyRecordController : Controller
             // studyrecordのTagsのListに保存したい
             // TODO: ここで自動採番されちゃおう。Tagを上書きする感じで書きたい
             // TagのDBを取得して、一致するNameがないかチェック、一致するものがあるならそのタグを使う
-            var studyRecordDb = await _context.StudyRecord.Include(item => item.Tags).ToListAsync();
+            Tag? tag = await _context.Tag.FirstOrDefaultAsync(tag => tag.Name == tagInput);
+            // tagがないなら、新規で作成
+            if (tag == null)
+            {
+                tag = new Tag()
+                {
+                    Name = tagInput
+                };
+            }
+            studyrecord.Tags.Add(tag);
             // studyRecordDbのタグから、tagInputと一致するものがないか探す
             // もし一致するものがあるなら、そのタグを使用
-            foreach (var item in studyRecordDb)
-            {
+            // foreach (var item in studyRecordDb)
+            // {
 
-                if (item.Tags.Any(tag => tag.Name == tagInput))
-                {
-                    foreach (var tag in item.Tags)
-                    {
-                        studyrecord.Tags.Add(tag);
-                    }
-                }
-            }
+            //     if (item.Tags.Any(tag => tag.Name == tagInput))
+            //     {
+            //         foreach (var tag in item.Tags)
+            //         {
+            //             studyrecord.Tags.Add(tag);
+            //         }
+            //     }
+            // }
+
 
             // IEnumerable<StudyRecord> studyRecords = studyRecordDb.Where(studyRecord => studyRecord.Tags.Any(tag => tag.Name == tagInput));
             // studyRecordsのTagsからtagInputと一致するタグを取得して、そのタグを使用
