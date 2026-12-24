@@ -305,7 +305,10 @@ public class StudyRecordController : Controller
             dbStudyRecord.Learned = studyrecord.Learned;
             dbStudyRecord.Memo = studyrecord.Memo;
             dbStudyRecord.UpdatedAt = DateTime.Now;
+            // 最終のTagListを格納するための変数
+            List<Tag> saveTagList = new List<Tag>();
             // タグはListだからforeachとかでぐるぐる回す、1件ずつ更新させる
+            // TODO: 元のタグとの紐づけは解除する以下のコードのなかで、「DBにあるタグを利用するならそれと紐づけ」を実装。
             foreach (var tag in studyrecord.Tags)
             {
                 // TODO: tagは必須項目だからこの確認が必要かわからない
@@ -315,13 +318,35 @@ public class StudyRecordController : Controller
                 }
                 // tagのIDと一致するデータをDBから取得する
                 // ! FirstOrDefaultは一致するデータがない場合null（シーケンスが消す既定値）を返す！
+                // dbTagがnull：今回入力したタグがDBにないとき
+                // itemはDBのTag1件、tagは入力されたタグ1件→DBに存在しない
                 Tag? dbTag = dbStudyRecord.Tags.FirstOrDefault(item => item.Id == tag.Id);
+                // TODO: 外す対象を探しているらしい。外す対象がdbTagに入る？
                 if (dbTag == null)
                 {
+                    // 一致するタグがない＝タグを新規作成することになる
+                    // 新しいタグを作る、そのインスタンスを
                     return NotFound();
                 }
                 // 取得したデータを入力値で上書き
-                dbTag.Name = tag.Name;
+                // TODO: dbStudyRecord.Tags の紐づけを差し替える処理に置き換えるイメージ
+                // こっちに来たってことはDBにはあるタグだけど修正前のタグとは変わっている場合
+                if (dbTag.Name == tag.Name)
+                {
+                    continue;
+                }
+                // タグテーブルにないなら新しくTagを作成しよう
+                Tag? replacementTag = await _context.Tag.FirstOrDefaultAsync(dbItem => dbItem.Name == tag.Name);
+
+                if (replacementTag == null)
+                {
+                    // tagをTagテーブルに追加
+                    // ! replacementTagに代入した理由は？
+                    // TODO: これってDBの`_context.SaveChangesAsync();`の自動更新
+                    replacementTag = new Tag { Name = tag.Name };
+                    saveTagList.Add(replacementTag);
+                }
+                // replacementTagが確実に存在しているとき
             }
             // 上書きしたデータをDBに反映させる
             // _context.Add(dbStudyRecord);
