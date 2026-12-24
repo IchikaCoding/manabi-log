@@ -290,7 +290,8 @@ public class StudyRecordController : Controller
             // StudyRecordがあるのかどうかを確認
             if (!ModelState.IsValid)
             {
-                return View();
+                // 編集のために入力したデータは、エラーになっても消えないようにしている
+                return View(studyrecord);
             }
 
             // DBのデータを取得する
@@ -300,27 +301,28 @@ public class StudyRecordController : Controller
                 return NotFound();
             }
             // DBのデータを入力値で上書き
+            dbStudyRecord.StudyDate = studyrecord.StudyDate;
             dbStudyRecord.Title = studyrecord.Title;
             dbStudyRecord.Content = studyrecord.Content;
             dbStudyRecord.Learned = studyrecord.Learned;
             dbStudyRecord.Memo = studyrecord.Memo;
             dbStudyRecord.UpdatedAt = DateTime.Now;
             // 最終のTagListを格納するための変数
-            List<Tag> saveTagList = new List<Tag>();
+            List<Tag> tagsToSave = new List<Tag>();
             // タグはListだからforeachとかでぐるぐる回す、1件ずつ更新させる
             // TODO: 元のタグとの紐づけは解除する以下のコードのなかで、「DBにあるタグを利用するならそれと紐づけ」を実装。
             foreach (var tag in studyrecord.Tags)
             {
-                // TODO: tagは必須項目だからこの確認が必要かわからない
-                if (tag == null)
-                {
-                    return NotFound();
-                }
                 // tagのIDと一致するデータをDBから取得する
                 // ! FirstOrDefaultは一致するデータがない場合null（シーケンスが消す既定値）を返す！
                 // dbTagがnull：今回入力したタグがDBにないとき
                 // itemはDBのTag1件、tagは入力されたタグ1件→DBに存在しない
                 Tag? dbTag = dbStudyRecord.Tags.FirstOrDefault(item => item.Id == tag.Id);
+                // // TODO: tagは必須項目だからこの確認が必要かわからない
+                // if (tag == null)
+                // {
+                //     return NotFound();
+                // }
                 // TODO: 外す対象を探しているらしい。外す対象がdbTagに入る？
                 if (dbTag == null)
                 {
@@ -328,9 +330,12 @@ public class StudyRecordController : Controller
                     // 新しいタグを作る、そのインスタンスを
                     return NotFound();
                 }
+                // 編集で入力されたタグはDBにあった状態→それをtagToSaveとして保存する
+                var tagToSave = dbTag;
                 // 取得したデータを入力値で上書き
                 // TODO: dbStudyRecord.Tags の紐づけを差し替える処理に置き換えるイメージ
                 // こっちに来たってことはDBにはあるタグだけど修正前のタグとは変わっている場合
+                // ＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝↓2026年12月25日↓＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
                 if (dbTag.Name == tag.Name)
                 {
                     continue;
@@ -344,7 +349,7 @@ public class StudyRecordController : Controller
                     // ! replacementTagに代入した理由は？
                     // TODO: これってDBの`_context.SaveChangesAsync();`の自動更新
                     replacementTag = new Tag { Name = tag.Name };
-                    saveTagList.Add(replacementTag);
+                    tagsToSave.Add(replacementTag);
                 }
                 // replacementTagが確実に存在しているとき
             }
