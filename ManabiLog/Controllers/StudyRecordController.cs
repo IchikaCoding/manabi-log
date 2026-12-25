@@ -317,6 +317,8 @@ public class StudyRecordController : Controller
                 // ! FirstOrDefaultは一致するデータがない場合null（シーケンスが消す既定値）を返す！
                 // dbTagがnull：今回入力したタグがDBにないとき
                 // itemはDBのTag1件、tagは入力されたタグ1件→DBに存在しない
+                // 入力したtagのIDは、前回のタグのIDと一致している（表示名だけ新規のタグが入っている感じ）。
+                // ! →だから前回のタグが取得可能
                 Tag? dbTag = dbStudyRecord.Tags.FirstOrDefault(item => item.Id == tag.Id);
                 // // TODO: tagは必須項目だからこの確認が必要かわからない
                 // if (tag == null)
@@ -335,23 +337,48 @@ public class StudyRecordController : Controller
                 // 取得したデータを入力値で上書き
                 // TODO: dbStudyRecord.Tags の紐づけを差し替える処理に置き換えるイメージ
                 // こっちに来たってことはDBにはあるタグだけど修正前のタグとは変わっている場合
-                // ＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝↓2026年12月25日↓＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
-                if (dbTag.Name == tag.Name)
+                // ＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝↓2026年12月26日↓＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+                // 前回のタグと編集後のタグを比較
+                if (dbTag.Name != tag.Name)
                 {
-                    continue;
-                }
-                // タグテーブルにないなら新しくTagを作成しよう
-                Tag? replacementTag = await _context.Tag.FirstOrDefaultAsync(dbItem => dbItem.Name == tag.Name);
+                    // TODO: tagsToSaveに値が入っているのかわからない(T_T)
 
-                if (replacementTag == null)
-                {
-                    // tagをTagテーブルに追加
-                    // ! replacementTagに代入した理由は？
-                    // TODO: これってDBの`_context.SaveChangesAsync();`の自動更新
-                    replacementTag = new Tag { Name = tag.Name };
-                    tagsToSave.Add(replacementTag);
+                    var replacementTag = tagsToSave.FirstOrDefault(item => item.Name == tag.Name);
+
+                    // Tagテーブルに今回のデータがあるのか見る
+                    // TODO: `??= `とはなに？
+                    replacementTag ??= await _context.Tag.FirstOrDefaultAsync(item => item.Name == tag.Name);
+                    // replacementTagがないなら新しく作る
+                    // TODO: `Tag(){ Name = tag.Name }`だとダメなの？
+                    tagToSave = replacementTag ?? new Tag { Name = tag.Name };
+                    // tagToSaveがListに保存されてなかったら、追加
+                    if (!tagsToSave.Contains(tagToSave))
+                    {
+                        tagsToSave.Add(tagToSave);
+                    }
+
+
+                    // // タグテーブルにないなら新しくTagを作成しよう
+                    // Tag? replacementTag = await _context.Tag.FirstOrDefaultAsync(dbItem => dbItem.Name == tag.Name);
+
+                    // if (replacementTag == null)
+                    // {
+                    //     // tagをTagテーブルに追加
+                    //     // ! replacementTagに代入した理由は？
+                    //     // TODO: これってDBの`_context.SaveChangesAsync();`の自動更新
+                    //     replacementTag = new Tag { Name = tag.Name };
+                    //     tagsToSave.Add(replacementTag);
+                    // }
                 }
-                // replacementTagが確実に存在しているとき
+            }
+            // 上のforeachでtagsToSave（編集後のタグ一覧）は最新化されている
+            dbStudyRecord.Tags.RemoveAll(tag => !tagsToSave.Contains(tag));
+            foreach (var tag in tagsToSave)
+            {
+                if (!dbStudyRecord.Tags.Contains(tag))
+                {
+                    dbStudyRecord.Tags.Add(tag);
+                }
             }
             // 上書きしたデータをDBに反映させる
             // _context.Add(dbStudyRecord);
