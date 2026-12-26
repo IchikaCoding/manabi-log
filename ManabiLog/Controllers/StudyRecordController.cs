@@ -171,6 +171,7 @@ public class StudyRecordController : Controller
         }
 
         var studyrecord = await _context.StudyRecord
+            .Include(record => record.Tags)
             .FirstOrDefaultAsync(m => m.Id == id);
         if (studyrecord == null)
         {
@@ -328,8 +329,6 @@ public class StudyRecordController : Controller
                 // TODO: 外す対象を探しているらしい。外す対象がdbTagに入る？
                 if (dbTag == null)
                 {
-                    // 一致するタグがない＝タグを新規作成することになる
-                    // 新しいタグを作る、そのインスタンスを
                     return NotFound();
                 }
                 // 編集で入力されたタグはDBにあった状態→それをtagToSaveとして保存する
@@ -342,20 +341,16 @@ public class StudyRecordController : Controller
                 if (dbTag.Name != tag.Name)
                 {
                     // TODO: tagsToSaveに値が入っているのかわからない(T_T)
-
                     var replacementTag = tagsToSave.FirstOrDefault(item => item.Name == tag.Name);
 
                     // Tagテーブルに今回のデータがあるのか見る
                     // TODO: `??= `とはなに？
+                    // 左がnullのときだけ右の結果をいれる
                     replacementTag ??= await _context.Tag.FirstOrDefaultAsync(item => item.Name == tag.Name);
                     // replacementTagがないなら新しく作る
                     // TODO: `Tag(){ Name = tag.Name }`だとダメなの？
                     tagToSave = replacementTag ?? new Tag { Name = tag.Name };
-                    // tagToSaveがListに保存されてなかったら、追加
-                    if (!tagsToSave.Contains(tagToSave))
-                    {
-                        tagsToSave.Add(tagToSave);
-                    }
+
 
 
                     // // タグテーブルにないなら新しくTagを作成しよう
@@ -369,6 +364,11 @@ public class StudyRecordController : Controller
                     //     replacementTag = new Tag { Name = tag.Name };
                     //     tagsToSave.Add(replacementTag);
                     // }
+                }
+                // tagToSaveがListに保存されてなかったら、追加
+                if (!tagsToSave.Contains(tagToSave))
+                {
+                    tagsToSave.Add(tagToSave);
                 }
             }
             // 上のforeachでtagsToSave（編集後のタグ一覧）は最新化されている
@@ -410,6 +410,7 @@ public class StudyRecordController : Controller
         }
 
         var studyrecord = await _context.StudyRecord
+            .Include(record => record.Tags)
             .FirstOrDefaultAsync(m => m.Id == id);
         if (studyrecord == null)
         {

@@ -1,0 +1,37 @@
+flowchart TD
+    Start(["編集画面で「保存」を押す"]) --> Id{"URLとフォームの記録IDは一致する？"}
+    Id -- いいえ --> NotFound(["404を返す"])
+    Id -- はい --> Valid{"入力内容は有効？"}
+    Valid -- いいえ --> Form(["入力内容を残して編集画面に戻る"])
+    Valid -- はい --> Load["DBから学習記録と元のタグ一覧を取得"]
+    Load --> Exists{"学習記録が見つかった？"}
+    Exists -- いいえ --> NotFound
+    Exists -- はい --> Prepare["タイトルなどを更新し、空の保存リスト tagsToSave を作る"]
+
+    Prepare --> Next{"まだ処理していない入力タグがある？"}
+    Next -- はい --> FindOriginal["入力タグのIDで元のタグ dbTag を探す"]
+    FindOriginal --> FoundOriginal{"元のタグが見つかった？"}
+    FoundOriginal -- いいえ --> NotFound
+    FoundOriginal -- はい --> Changed{"タグ名が変わった？"}
+    Changed -- いいえ --> Skip["保存リストに追加せず次へ"]
+    Skip --> Next
+
+    Changed -- はい --> FindInList{"保存リストに入力名と同じタグがある？"}
+    FindInList -- はい --> UseListed["リスト内のタグを使う"]
+    UseListed --> Next
+    FindInList -- いいえ --> FindInDb{"DBに入力名と同じタグがある？"}
+    FindInDb -- はい --> UseDb["DBにあるタグを使う"]
+    FindInDb -- いいえ --> Create["入力名で新しいタグを作る"]
+    UseDb --> Add["まだ入っていなければ保存リストに追加"]
+    Create --> Add
+    Add --> Next
+
+    Next -- いいえ --> Remove["保存リストにないタグとの紐づけを外す"]
+    Remove --> Attach["保存リストのタグのうち、まだ紐づいていないものを追加"]
+    Attach --> Save["SaveChangesAsync でDBに保存"]
+    Save -- 成功 --> Index(["一覧画面に戻る"])
+    Save -- 同時更新の例外 --> StillExists{"学習記録はまだある？"}
+    StillExists -- いいえ --> NotFound
+    StillExists -- はい --> Rethrow(["例外を再度投げる"])
+
+    style Skip fill:#fff3cd,stroke:#a66b00,color:#332000
