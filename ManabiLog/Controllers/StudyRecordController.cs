@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.VisualBasic;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using System.Diagnostics;
+using System.ComponentModel;
 
 public class StudyRecordController : Controller
 {
@@ -308,77 +309,10 @@ public class StudyRecordController : Controller
             dbStudyRecord.Learned = studyrecord.Learned;
             dbStudyRecord.Memo = studyrecord.Memo;
             dbStudyRecord.UpdatedAt = DateTime.Now;
-            // 最終のTagListを格納するための変数
-            List<Tag> tagsToSave = new List<Tag>();
-            // タグはListだからforeachとかでぐるぐる回す、1件ずつ更新させる
-            // TODO: 元のタグとの紐づけは解除する以下のコードのなかで、「DBにあるタグを利用するならそれと紐づけ」を実装。
-            foreach (var tag in studyrecord.Tags)
+            bool result = await UpdateTagsAsync(dbStudyRecord.Tags, studyrecord.Tags);
+            if (!result)
             {
-                // tagのIDと一致するデータをDBから取得する
-                // ! FirstOrDefaultは一致するデータがない場合null（シーケンスが消す既定値）を返す！
-                // dbTagがnull：今回入力したタグがDBにないとき
-                // itemはDBのTag1件、tagは入力されたタグ1件→DBに存在しない
-                // 入力したtagのIDは、前回のタグのIDと一致している（表示名だけ新規のタグが入っている感じ）。
-                // ! →だから前回のタグが取得可能
-                Tag? dbTag = dbStudyRecord.Tags.FirstOrDefault(item => item.Id == tag.Id);
-                // // TODO: tagは必須項目だからこの確認が必要かわからない
-                // if (tag == null)
-                // {
-                //     return NotFound();
-                // }
-                // TODO: 外す対象を探しているらしい。外す対象がdbTagに入る？
-                if (dbTag == null)
-                {
-                    return NotFound();
-                }
-                // 編集で入力されたタグはDBにあった状態→それをtagToSaveとして保存する
-                var tagToSave = dbTag;
-                // 取得したデータを入力値で上書き
-                // TODO: dbStudyRecord.Tags の紐づけを差し替える処理に置き換えるイメージ
-                // こっちに来たってことはDBにはあるタグだけど修正前のタグとは変わっている場合
-                // ＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝↓2026年12月26日↓＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
-                // 前回のタグと編集後のタグを比較
-                if (dbTag.Name != tag.Name)
-                {
-                    // TODO: tagsToSaveに値が入っているのかわからない(T_T)
-                    var replacementTag = tagsToSave.FirstOrDefault(item => item.Name == tag.Name);
-
-                    // Tagテーブルに今回のデータがあるのか見る
-                    // TODO: `??= `とはなに？
-                    // 左がnullのときだけ右の結果をいれる
-                    replacementTag ??= await _context.Tag.FirstOrDefaultAsync(item => item.Name == tag.Name);
-                    // replacementTagがないなら新しく作る
-                    // TODO: `Tag(){ Name = tag.Name }`だとダメなの？
-                    tagToSave = replacementTag ?? new Tag { Name = tag.Name };
-
-
-
-                    // // タグテーブルにないなら新しくTagを作成しよう
-                    // Tag? replacementTag = await _context.Tag.FirstOrDefaultAsync(dbItem => dbItem.Name == tag.Name);
-
-                    // if (replacementTag == null)
-                    // {
-                    //     // tagをTagテーブルに追加
-                    //     // ! replacementTagに代入した理由は？
-                    //     // TODO: これってDBの`_context.SaveChangesAsync();`の自動更新
-                    //     replacementTag = new Tag { Name = tag.Name };
-                    //     tagsToSave.Add(replacementTag);
-                    // }
-                }
-                // tagToSaveがListに保存されてなかったら、追加
-                if (!tagsToSave.Contains(tagToSave))
-                {
-                    tagsToSave.Add(tagToSave);
-                }
-            }
-            // 上のforeachでtagsToSave（編集後のタグ一覧）は最新化されている
-            dbStudyRecord.Tags.RemoveAll(tag => !tagsToSave.Contains(tag));
-            foreach (var tag in tagsToSave)
-            {
-                if (!dbStudyRecord.Tags.Contains(tag))
-                {
-                    dbStudyRecord.Tags.Add(tag);
-                }
+                return NotFound();
             }
             // 上書きしたデータをDBに反映させる
             // _context.Add(dbStudyRecord);
@@ -400,6 +334,68 @@ public class StudyRecordController : Controller
             }
         }
     }
+
+    private async Task<bool> UpdateTagsAsync(List<Tag> currentTags, List<Tag> submittedTags)
+    {
+        // 最終のTagListを格納するための変数
+        List<Tag> tagsToSave = new List<Tag>();
+        // タグはListだからforeachとかでぐるぐる回す、1件ずつ更新させる
+        // TODO: 元のタグとの紐づけは解除する以下のコードのなかで、「DBにあるタグを利用するならそれと紐づけ」を実装。
+        foreach (var submittedTag in submittedTags)
+        {
+            // 入力されたタグがないときに、空欄でも保存したい
+            if ()
+
+                // tagのIDと一致するデータをDBから取得する
+                // ! FirstOrDefaultは一致するデータがない場合null（シーケンスが消す既定値）を返す！
+                // dbTagがnull：今回入力したタグがDBにないとき
+                // itemはDBのTag1件、tagは入力されたタグ1件→DBに存在しない
+                // 入力したtagのIDは、前回のタグのIDと一致している（表示名だけ新規のタグが入っている感じ）。
+                // ! →だから前回のタグが取得可能
+                Tag? originalTag = currentTags.FirstOrDefault(currentTag => currentTag.Id == submittedTag.Id);
+            // TODO: 外す対象を探しているらしい。外す対象がdbTagに入る？
+            if (originalTag == null)
+            {
+                return false;
+            }
+            // 編集で入力されたタグはDBにあった状態→それをtagToSaveとして保存する
+            var tagToSave = originalTag;
+            // 取得したデータを入力値で上書き
+            // こっちに来たってことはDBにはあるタグだけど修正前のタグとは変わっている場合
+            // ＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝↓2026年12月26日↓＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+            // 前回のタグと編集後のタグを比較
+            if (originalTag.Name != submittedTag.Name)
+            {
+                // TODO: tagsToSaveに値が入っているのかわからない(T_T)
+                var replacementTag = tagsToSave.FirstOrDefault(item => item.Name == submittedTag.Name);
+
+                // Tagテーブルに今回のデータがあるのか見る
+                // TODO: `??= `とはなに？
+                // 左がnullのときだけ右の結果をいれる
+                replacementTag ??= await _context.Tag.FirstOrDefaultAsync(item => item.Name == submittedTag.Name);
+                // replacementTagがないなら新しく作る
+                // TODO: `Tag(){ Name = tag.Name }`だとダメなの？
+                tagToSave = replacementTag ?? new Tag { Name = submittedTag.Name };
+            }
+            // tagToSaveがListに保存されてなかったら、追加
+            if (!tagsToSave.Contains(tagToSave))
+            {
+                tagsToSave.Add(tagToSave);
+            }
+        }
+        // 上のforeachでtagsToSave（編集後のタグ一覧）は最新化されている
+        currentTags.RemoveAll(tag => !tagsToSave.Contains(tag));
+        foreach (var tag in tagsToSave)
+        {
+            if (!currentTags.Contains(tag))
+            {
+                currentTags.Add(tag);
+            }
+        }
+        return true;
+    }
+
+
 
     // GET: STUDYRECORDS/Delete/5
     public async Task<IActionResult> Delete(int? id)
