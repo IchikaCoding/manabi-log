@@ -335,6 +335,10 @@ public class StudyRecordController : Controller
         }
     }
 
+    // どうしてメソッド内で更新しただけなのに、currentTags.Add(tag);で更新できるのか？
+    // →引数のcurrentTagsはdbStudyRecord.Tagsを参照。dbStudyRecord.TagsはDBを参照。
+    // →DBは、currentTagsが更新されたらdbStudyRecordも更新される
+    // →参照型が見失いがち( ；∀；)
     private async Task<bool> UpdateTagsAsync(List<Tag> currentTags, List<Tag> submittedTags)
     {
         // 最終のTagListを格納するための変数
@@ -344,15 +348,21 @@ public class StudyRecordController : Controller
         foreach (var submittedTag in submittedTags)
         {
             // 入力されたタグがないときに、空欄でも保存したい
-            if ()
+            if (string.IsNullOrWhiteSpace(submittedTag.Name))
+            {
+                // 今見てる学習記録と、タグの紐づけを削除
+                // DELETE FROM StudyRecordTags WHERE currentTagsのなかでIDとタグのIDが一致するとき;
+                //　比較処理とかせず、そのまま保存処理に入る
+                return true;
+            }
 
-                // tagのIDと一致するデータをDBから取得する
-                // ! FirstOrDefaultは一致するデータがない場合null（シーケンスが消す既定値）を返す！
-                // dbTagがnull：今回入力したタグがDBにないとき
-                // itemはDBのTag1件、tagは入力されたタグ1件→DBに存在しない
-                // 入力したtagのIDは、前回のタグのIDと一致している（表示名だけ新規のタグが入っている感じ）。
-                // ! →だから前回のタグが取得可能
-                Tag? originalTag = currentTags.FirstOrDefault(currentTag => currentTag.Id == submittedTag.Id);
+            // tagのIDと一致するデータをDBから取得する
+            // ! FirstOrDefaultは一致するデータがない場合null（シーケンスが消す既定値）を返す！
+            // dbTagがnull：今回入力したタグがDBにないとき
+            // itemはDBのTag1件、tagは入力されたタグ1件→DBに存在しない
+            // 入力したtagのIDは、前回のタグのIDと一致している（表示名だけ新規のタグが入っている感じ）。
+            // ! →だから前回のタグが取得可能
+            Tag? originalTag = currentTags.FirstOrDefault(currentTag => currentTag.Id == submittedTag.Id);
             // TODO: 外す対象を探しているらしい。外す対象がdbTagに入る？
             if (originalTag == null)
             {
