@@ -266,12 +266,32 @@ public class StudyRecordController : Controller
             return NotFound();
         }
 
-        var studyrecord = await _context.StudyRecord.Include(record => record.Tags).FirstOrDefaultAsync(record => record.Id == id);
-        if (studyrecord == null)
+        // TODO: インスタンスを作成するところからスタート
+        var studyRecordEditModel = await _context.StudyRecord.Where(record => record.Id == id)
+                                                    .Select(record => new StudyRecordEditModel
+                                                    {
+                                                        Id = record.Id,
+                                                        StudyDate = record.StudyDate,
+                                                        Title = record.Title,
+                                                        Tags = record.Tags.Select(tag => new TagEditModel
+                                                        {
+                                                            Id = tag.Id,
+                                                            Name = tag.Name
+                                                        }).ToList(),
+                                                        Content = record.Content,
+                                                        Learned = record.Learned,
+                                                        Memo = record.Memo,
+                                                        CreatedAt = record.CreatedAt,
+                                                        UpdatedAt = record.UpdatedAt
+                                                    })
+                                                    .FirstOrDefaultAsync();
+
+        // 以下の処理はOK。変数名だけ変える
+        if (studyRecordEditModel == null)
         {
             return NotFound();
         }
-        return View(studyrecord);
+        return View(studyRecordEditModel);
     }
 
     // POST: STUDYRECORDS/Edit/5
@@ -280,7 +300,7 @@ public class StudyRecordController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     // TODO: どうやってIdをもらってきたの？
-    public async Task<IActionResult> Edit(int? id, [Bind("Id,StudyDate,Title,Tags,Content,Learned,Memo,CreatedAt,UpdatedAt")] StudyRecord studyrecord)
+    public async Task<IActionResult> Edit(int? id, [Bind("Id,StudyDate,Title,Tags,Content,Learned,Memo,CreatedAt,UpdatedAt")] StudyRecordEditModel studyrecord)
     {
         try
         {
@@ -309,6 +329,7 @@ public class StudyRecordController : Controller
             dbStudyRecord.Learned = studyrecord.Learned;
             dbStudyRecord.Memo = studyrecord.Memo;
             dbStudyRecord.UpdatedAt = DateTime.Now;
+
             bool result = await UpdateTagsAsync(dbStudyRecord.Tags, studyrecord.Tags);
             if (!result)
             {
@@ -339,7 +360,7 @@ public class StudyRecordController : Controller
     // →引数のcurrentTagsはdbStudyRecord.Tagsを参照。dbStudyRecord.TagsはDBを参照。
     // →DBは、currentTagsが更新されたらdbStudyRecordも更新される
     // →参照型が見失いがち( ；∀；)
-    private async Task<bool> UpdateTagsAsync(List<Tag> currentTags, List<Tag> submittedTags)
+    private async Task<bool> UpdateTagsAsync(List<Tag> currentTags, List<TagEditModel> submittedTags)
     {
         // 最終のTagListを格納するための変数
         List<Tag> tagsToSave = new List<Tag>();
@@ -353,7 +374,8 @@ public class StudyRecordController : Controller
                 // 今見てる学習記録と、タグの紐づけを削除
                 // DELETE FROM StudyRecordTags WHERE currentTagsのなかでIDとタグのIDが一致するとき;
                 //　比較処理とかせず、そのまま保存処理に入る
-                return true;
+                // ! continueは、foreachとかループの今回の処理を飛ばして次の処理に進むやつ
+                continue;
             }
 
             // tagのIDと一致するデータをDBから取得する
