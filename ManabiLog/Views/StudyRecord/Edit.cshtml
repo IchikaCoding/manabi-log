@@ -29,7 +29,7 @@
                 @* 👉️TagsのListから一件ずつ取得する *@
                 @*  *@
                 @* <input asp-for="Tags" class="form-control" /> *@
-                <fieldset>
+                <fieldset id="tag-rows">
                     @* TODO: フォントが違っているから修正 *@
                     <legend class="control-label">Tag</legend>
                     @for(var i=0; i < Model.Tags.Count; i++)
@@ -84,3 +84,4 @@
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
 }
+
