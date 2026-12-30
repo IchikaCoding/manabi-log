@@ -53,11 +53,20 @@ function addTagBtn() {
     // console.log("tagAddBtnEl", tagAddBtnEl);
     // 行から要素を作成
     const divEl = document.createElement("div");
+    const inputEl = document.createElement("input");
+    const deleteBtnEl = document.createElement("button");
+    inputEl.classList.add("form-control");
+    // deleteBtnElにはいろいろ追加。（aria-label, type, textContent）
+    deleteBtnEl.classList.add("tag-delete-button", "btn");
     // divElのクラスにtag-rowを追加
     divEl.classList.add("tag-row");
+    divEl.append(inputEl);
+    divEl.append(deleteBtnEl);
     // 追加する場所がtag-rowクラスの下になってしまった
     tagRowsEl.append(divEl);
   });
+  // イベント追加？
+  // Formが送信されたら、input要素にname属性を追加してフォーム送信できるようにする
 }
 
 addTagBtn();
