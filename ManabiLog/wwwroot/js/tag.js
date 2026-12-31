@@ -31,42 +31,86 @@
 
 // まずクリックされたボタン（tagDeleteBtnEl）の親要素（tag-rowクラス）を見つける
 // その行を削除する
+// TODO: この処理が合っているのか確認
+// どうしてか動かない。。。
+// function deleteTagBtn() {
+//   console.log("動きましたか？");
+//   const tagRowsEl = document.getElementById("tag-rows");
+//   const tagDeleteBtnEls = tagRowsEl.querySelectorAll(".tag-delete-button");
+//   console.log("削除ボタンの見つかった数", tagDeleteBtnEls.length);
+//   tagDeleteBtnEls.forEach((tagDeleteBtnEl) => {
+//     tagDeleteBtnEl.addEventListener("click", (e) => {
+//       // どうしてe.targetなの？
+//       console.log("マイナスボタン押したのか？！");
+//       const parentEl = e.target.closest(".tag-row");
+//       parentEl.remove();
+//       console.log("parentEl", parentEl);
+//     });
+//   });
+// }
+// deleteTagBtn();
+
 function deleteTagBtn() {
-  const tagDeleteBtnEl = document.querySelector(".tag-delete-button");
-  tagDeleteBtnEl.addEventListener("click", (e) => {
-    //   console.log(
-    //     "this=%o parent=%o",
-    //     e.currentTarget,
-    //     e.currentTarget.parentElement,
-    //   );
-    const parentEl = e.currentTarget.closest(".tag-row");
+  const tagRowsEl = document.getElementById("tag-rows");
+  tagRowsEl.addEventListener("click", (e) => {
+    // マイナスボタンが押されたことを確認、もし押されてないならreturn
+    const tagDeleteBtnEl = e.target.closest(".tag-delete-button");
+    if (!tagDeleteBtnEl) return;
+    console.log("マイナスボタン押したのか？！");
+    const parentEl = e.target.closest(".tag-row");
     parentEl.remove();
     console.log("parentEl", parentEl);
+    // タグ名前つける処理をここに入れる
   });
 }
 deleteTagBtn();
 
+// TODO: これスパゲッティになっているらしい
 function addTagBtn() {
   const tagAddBtnEl = document.querySelector(".tag-add-button");
   tagAddBtnEl.addEventListener("click", (e) => {
     const tagRowsEl = document.getElementById("tag-rows");
-    // console.log("tagAddBtnEl", tagAddBtnEl);
-    // 行から要素を作成
+
     const divEl = document.createElement("div");
     const inputEl = document.createElement("input");
     const deleteBtnEl = document.createElement("button");
     inputEl.classList.add("form-control");
-    // deleteBtnElにはいろいろ追加。（aria-label, type, textContent）
     deleteBtnEl.classList.add("tag-delete-button", "btn");
+    deleteBtnEl.type = "button";
+    deleteBtnEl.textContent = "ー";
+    deleteBtnEl.ariaLabel = "タグを外す";
     // divElのクラスにtag-rowを追加
     divEl.classList.add("tag-row");
     divEl.append(inputEl);
     divEl.append(deleteBtnEl);
     // 追加する場所がtag-rowクラスの下になってしまった
     tagRowsEl.append(divEl);
+    // 全部の要素が揃ったら名前つける
+    renameTag(tagRowsEl);
   });
-  // イベント追加？
-  // Formが送信されたら、input要素にname属性を追加してフォーム送信できるようにする
 }
 
 addTagBtn();
+
+// TODO: Saveボタンのイベントを追加（タグのname属性も追加しちゃおう）
+
+// id="tag-rows"の要素を取ってくる
+const tagRowsEl = document.getElementById("tag-rows");
+const formEl = tagRowsEl.closest("form");
+
+formEl.addEventListener("submit", (e) => {
+  // その要素のなかにclass="tag-row"のなかのクラスのform-controlがいくつあるのか＝タグの数判明
+  renameTag(tagRowsEl);
+});
+
+// ＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+
+// 名前をつける処理をメソッドにする
+// 戻り値なし、引数はtagRowsEl
+function renameTag(tagRowsEl) {
+  const formControlEls = tagRowsEl.querySelectorAll(".form-control");
+  formControlEls.forEach((element, index) => {
+    element.setAttribute("name", `Tags[${index}].Name`);
+    console.log("出来た？", `Tags[${index}].Name`);
+  });
+}
